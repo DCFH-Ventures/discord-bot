@@ -1,0 +1,46 @@
+{
+  "name": "crypto-discord-bot",
+  "version": "1.0.0",
+  "description": "",
+  "private": "true",
+  "exports": "./dist/index.js",
+  "scripts": {
+    "build": "([ -e ./dist ] && rm -r ./dist || true) && tsc && cp .env ./dist/.env",
+    "dev": "node --env-file=.env -r ts-node/register --watch ./src/index.ts",
+    "type-check": "tsc -p ./tools-config/tsconfig.typecheck.json",
+    "lint": "eslint ./src",
+    "lint-file-names": "ls-lint --config ./tools-config/.ls-lint.yml",
+    "prettier:fix": "prettier ./src --write",
+    "prettier:check": "prettier ./src --check",
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@eslint/js": "^9.5.0",
+    "@ls-lint/ls-lint": "^2.2.3",
+    "@tsconfig/node20": "^20.1.4",
+    "@types/eslint__js": "^8.42.3",
+    "@types/node": "^20.14.2",
+    "eslint": "^9.20.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "eslint-plugin-simple-import-sort": "^12.1.1",
+    "globals": "^15.4.0",
+    "lint-staged": "^15.2.7",
+    "prettier": "^3.3.2",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.4.5",
+    "typescript-eslint": "^8.24.1"
+  },
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "lint-staged": {
+    "**/*": "prettier --write --ignore-unknown"
+  },
+  "dependencies": {
+    "discord.js": "^14.18.0"
+  }
+}
