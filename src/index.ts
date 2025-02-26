@@ -1,1 +1,3 @@
-console.log('Hello, world!');
+import { discord } from './app';
+
+discord.init();
