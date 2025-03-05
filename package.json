@@ -41,6 +41,8 @@
     "**/*": "prettier --write --ignore-unknown"
   },
   "dependencies": {
+    "@aws-sdk/client-sns": "^3.750.0",
+    "@aws-sdk/client-sqs": "^3.750.0",
     "discord.js": "^14.18.0"
   }
 }
