@@ -2,6 +2,8 @@ import { Message, OmitPartialGroupDMChannel } from 'discord.js';
 
 import { database } from '@/utils';
 
+import { notifyChannels } from './tradeHandler';
+
 const registerChannel = async (
   message: OmitPartialGroupDMChannel<Message<boolean>>,
 ) => {
@@ -37,7 +39,7 @@ const registerChannel = async (
   }
 };
 
-export const unregisterChannel = async (
+const unregisterChannel = async (
   message: OmitPartialGroupDMChannel<Message<boolean>>,
 ) => {
   if (message.author.bot) return;
@@ -58,4 +60,28 @@ export const unregisterChannel = async (
   }
 };
 
-export const commandHandlers = [registerChannel, unregisterChannel];
+const testCommand = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+
+  if (message.content === '!test' && message.guild) {
+    await notifyChannels({
+      client: message.client,
+      trade: {
+        asset: 'BTC',
+        source: 'test',
+        current_price: 1000,
+        message: 'test',
+        received_at: new Date(),
+      },
+      channels: [message.channel.id],
+    });
+  }
+};
+
+export const commandHandlers = [
+  registerChannel,
+  unregisterChannel,
+  testCommand,
+];

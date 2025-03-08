@@ -2,6 +2,7 @@ import {
   DeleteMessageCommand,
   Message,
   ReceiveMessageCommand,
+  SendMessageCommand,
   SQSClient,
 } from '@aws-sdk/client-sqs';
 
@@ -22,9 +23,7 @@ const init = async () => {
   });
 };
 
-export const handleMessage = async (
-  handler: (message: Message) => Promise<void>,
-) => {
+const handleMessage = async (handler: (message: Message) => Promise<void>) => {
   const res = await client.send(
     new ReceiveMessageCommand({
       QueueUrl: config.queueUrlScraper,
@@ -44,6 +43,15 @@ export const handleMessage = async (
   );
 };
 
+const postMessage = async (message: string) => {
+  await client.send(
+    new SendMessageCommand({
+      QueueUrl: config.queueUrlBinanceServer,
+      MessageBody: message,
+    }),
+  );
+};
+
 const loop = async () => {
   while (true) {
     await handleMessage(ScraperHandler.handler);
@@ -51,4 +59,4 @@ const loop = async () => {
   }
 };
 
-export const aws = { init, loop };
+export const aws = { init, loop, postMessage };

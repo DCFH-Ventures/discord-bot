@@ -15,7 +15,8 @@ import {
   TextInputStyle,
 } from 'discord.js';
 
-import { TradeNotification } from '@/types/trade';
+import { TradeEvent, TradeNotification } from '@/types/trade';
+import { aws } from '@/utils';
 
 const activeTradeEvents = new Map<string, TradeNotification>();
 
@@ -41,9 +42,10 @@ const handleTradeInteraction = async (interaction: Interaction) => {
   if (!messageId) return;
 
   if (interaction.customId === 'long' || interaction.customId === 'short') {
-    interaction.reply({
-      content: `Trade button clicked in message: ${messageId}`,
-      flags: MessageFlags.Ephemeral,
+    await postTrade({
+      direction: interaction.customId.toUpperCase() as 'LONG' | 'SHORT',
+      messageId,
+      interaction,
     });
     activeTradeEvents.delete(messageId);
   } else if (interaction.customId === 'customAmount') {
@@ -77,10 +79,15 @@ const handleCustomAmountModal = async (interaction: Interaction) => {
   if (!messageId) return;
 
   if (interaction.customId === 'customAmountModal') {
-    const amount = interaction.fields.getTextInputValue('customAmountInput');
-    interaction.reply({
-      content: `Amount set to: ${amount}`,
-      flags: MessageFlags.Ephemeral,
+    const amount = parseFloat(
+      interaction.fields.getTextInputValue('customAmountInput'),
+    );
+    const direction = amount < 0 ? 'SHORT' : 'LONG';
+    await postTrade({
+      amount: Math.abs(amount),
+      direction,
+      messageId,
+      interaction,
     });
     activeTradeEvents.delete(messageId);
   }
@@ -135,6 +142,39 @@ const buildTradeEmbed = (trade: TradeNotification) => {
     embeds: [embed],
     components: [actionRow],
   };
+};
+
+const postTrade = async ({
+  amount,
+  direction,
+  messageId,
+  interaction,
+}: {
+  amount?: number;
+  direction: 'LONG' | 'SHORT';
+  messageId: string;
+  interaction: ModalSubmitInteraction | ButtonInteraction;
+}) => {
+  const tradeEvent = activeTradeEvents.get(messageId);
+  if (!tradeEvent) {
+    interaction.reply({
+      content: 'Trade event not found',
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+  const trade: TradeEvent = {
+    asset: tradeEvent.asset,
+    direction,
+    amount_usd: amount || 300,
+    leverage: 3,
+    transaction_time: new Date(),
+  };
+  await aws.postMessage(JSON.stringify(trade));
+  await interaction.reply({
+    content: `Placed ${trade.direction} trade for ${trade.asset} at $${trade.amount_usd} with ${trade.leverage}x leverage`,
+    flags: MessageFlags.Ephemeral,
+  });
 };
 
 export const notifyChannels = async ({

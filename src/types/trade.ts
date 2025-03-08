@@ -5,3 +5,11 @@ export type TradeNotification = {
   message: string;
   received_at: Date;
 };
+
+export type TradeEvent = {
+  asset: string;
+  direction: 'LONG' | 'SHORT';
+  amount_usd: number;
+  leverage: number;
+  transaction_time: Date;
+};
