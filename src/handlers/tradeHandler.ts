@@ -15,13 +15,9 @@ import {
   TextInputStyle,
 } from 'discord.js';
 
-type TradeEvent = {
-  name: string;
-  symbol: string;
-  price: number;
-};
+import { TradeNotification } from '@/types/trade';
 
-const activeTradeEvents = new Map<string, TradeEvent>();
+const activeTradeEvents = new Map<string, TradeNotification>();
 
 const getValidMessageId = async (
   interaction: ButtonInteraction | ModalSubmitInteraction,
@@ -90,16 +86,26 @@ const handleCustomAmountModal = async (interaction: Interaction) => {
   }
 };
 
-const buildTradeEmbed = (trade: TradeEvent) => {
+const buildTradeEmbed = (trade: TradeNotification) => {
   const embed = EmbedBuilder.from({
-    title: trade.name,
-    description: trade.symbol,
+    title: `Asset: ${trade.asset}`,
+    description: `Source: ${trade.source}`,
     type: EmbedType.Rich,
     fields: [
       {
         name: 'Price',
-        value: `$${trade.price.toString()}`,
-        inline: true,
+        value: `$${trade.current_price.toString()}`,
+        inline: false,
+      },
+      {
+        name: 'Message',
+        value: trade.message,
+        inline: false,
+      },
+      {
+        name: 'Received At',
+        value: trade.received_at.toISOString(),
+        inline: false,
       },
     ],
   });
@@ -137,7 +143,7 @@ export const notifyChannels = async ({
   channels,
 }: {
   client: Client;
-  trade: TradeEvent;
+  trade: TradeNotification;
   channels: string[];
 }) => {
   for (const channelId of channels) {

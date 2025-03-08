@@ -5,6 +5,8 @@ import {
   SQSClient,
 } from '@aws-sdk/client-sqs';
 
+import { ScraperHandler } from '@/handlers';
+
 import config from '../config';
 import { sleep } from './funcs';
 
@@ -25,7 +27,7 @@ export const handleMessage = async (
 ) => {
   const res = await client.send(
     new ReceiveMessageCommand({
-      QueueUrl: config.queueUrl,
+      QueueUrl: config.queueUrlScraper,
       MaxNumberOfMessages: 1,
     }),
   );
@@ -36,7 +38,7 @@ export const handleMessage = async (
   await handler(res.Messages[0]);
   await client.send(
     new DeleteMessageCommand({
-      QueueUrl: config.queueUrl,
+      QueueUrl: config.queueUrlScraper,
       ReceiptHandle: res.Messages?.[0].ReceiptHandle,
     }),
   );
@@ -44,10 +46,7 @@ export const handleMessage = async (
 
 const loop = async () => {
   while (true) {
-    await handleMessage(async (message: Message) => {
-      const body = JSON.parse(message.Body || '');
-      console.log(body, new Date().toISOString());
-    });
+    await handleMessage(ScraperHandler.handler);
     await sleep(100);
   }
 };

@@ -2,7 +2,7 @@ import { Client, Events, GatewayIntentBits } from 'discord.js';
 
 import config from '@/config';
 
-import { interactionHandlers, notifyChannels } from './handlers/tradeHandler';
+import { commandHandlers, interactionHandlers } from './handlers';
 
 let client: Client | null = null;
 
@@ -21,25 +21,12 @@ const init = async () => {
       console.log(`Ready! Logged in as ${readyClient.user.tag}`);
     });
 
-    client.on(Events.MessageCreate, async message => {
-      if (message.author.bot) return;
-
-      if (message.content === '!test') {
-        const trade = {
-          name: 'Bitcoin.',
-          symbol: 'BTC',
-          price: 124631.14,
-        };
-        notifyChannels({
-          client: message.client,
-          trade,
-          channels: [message.channel.id],
-        });
-      }
-    });
-
     interactionHandlers.forEach(handler => {
       client?.on(Events.InteractionCreate, handler);
+    });
+
+    commandHandlers.forEach(handler => {
+      client?.on(Events.MessageCreate, handler);
     });
 
     // Log in to Discord with your client's token
@@ -51,5 +38,5 @@ const init = async () => {
 
 export const discord = {
   init,
-  client,
+  client: () => client as Client | null,
 };

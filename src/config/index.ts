@@ -10,7 +10,8 @@ export default {
     },
   },
   region: process.env.AWS_REGION || error(),
-  queueUrl: process.env.AWS_QUEUE_URL || error(),
+  queueUrlScraper: process.env.AWS_QUEUE_URL_SCRAPER || error(),
+  queueUrlBinanceServer: process.env.AWS_QUEUE_URL_BINANCE_SERVER || error(),
   database: {
     host: process.env.DB_HOST || error(),
     user: process.env.DB_USER || error(),
