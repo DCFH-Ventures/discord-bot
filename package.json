@@ -5,7 +5,8 @@
   "private": "true",
   "exports": "./dist/index.js",
   "scripts": {
-    "build": "([ -e ./dist ] && rm -r ./dist || true) && tsc && cp .env ./dist/.env",
+    "start": "node --env-file=.env ./dist/index.js",
+    "build": "([ -e ./dist ] && rm -r ./dist || true) && tsc && tsc-alias && cp .env ./dist/.env",
     "dev": "node --env-file=.env -r ts-node/register --watch ./src/index.ts",
     "type-check": "tsc -p ./tools-config/tsconfig.typecheck.json",
     "lint": "eslint ./src",
@@ -30,6 +31,7 @@
     "lint-staged": "^15.2.7",
     "prettier": "^3.3.2",
     "ts-node": "^10.9.2",
+    "tsc-alias": "^1.8.11",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.4.5",
     "typescript-eslint": "^8.24.1"
