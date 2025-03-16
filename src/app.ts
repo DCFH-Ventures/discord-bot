@@ -1,8 +1,7 @@
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 
 import config from '@/config';
-
-import { commandHandlers, interactionHandlers } from './handlers';
+import { commandHandlers, interactionHandlers } from '@/handlers';
 
 let client: Client | null = null;
 
@@ -29,7 +28,6 @@ const init = async () => {
       client?.on(Events.MessageCreate, handler);
     });
 
-    // Log in to Discord with your client's token
     client.login(config.TOKEN);
   } catch (error) {
     console.error(error);
