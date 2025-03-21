@@ -31,6 +31,8 @@ const handler = async (message: Message) => {
     const channels = res[0].map(r => (r as NotificationChannel).channel_id);
     return channels;
   };
+
+  const scraperEvent = parseMessage(message);
   const getSymbolPrice = async () => {
     const res = await fetch(
       `https://api.binance.com/api/v3/ticker/price?symbol=${scraperEvent.asset}USDT`,
@@ -43,8 +45,6 @@ const handler = async (message: Message) => {
     getChannels(),
     getSymbolPrice(),
   ]);
-
-  const scraperEvent = parseMessage(message);
   const tradeNotification: TradeNotification = {
     asset: scraperEvent.asset,
     source: scraperEvent.source,
