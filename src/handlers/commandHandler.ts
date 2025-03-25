@@ -69,7 +69,7 @@ const testCommand = async (
     await notifyChannels({
       client: message.client,
       trade: {
-        asset: 'BTC',
+        asset: 'DOGE',
         source: 'test',
         current_price: 1000,
         message: 'test',

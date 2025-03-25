@@ -166,7 +166,7 @@ const postTrade = async ({
   const trade: TradeEvent = {
     asset: tradeEvent.asset,
     direction,
-    amount_usd: amount || 300,
+    amount_usd: amount || 10,
     leverage: 3,
     transaction_time: new Date(),
   };
