@@ -1,7 +1,12 @@
 import { Message } from '@aws-sdk/client-sqs';
 
 import { discord } from '@/app';
-import { NotificationChannel, ScraperEvent, TradeNotification } from '@/types';
+import {
+  NotificationChannel,
+  ScraperEvent,
+  TradeNotification,
+  TradeNotificationType,
+} from '@/types';
 import { database } from '@/utils';
 
 import { notifyChannels } from './tradeHandler';
@@ -11,6 +16,7 @@ const parseMessage = (message: Message): ScraperEvent => {
   return {
     source: body.source,
     asset: body.asset,
+    assets: body.assets,
     message: body.message,
     received_at: new Date(body.received_at),
   };
@@ -33,31 +39,54 @@ const handler = async (message: Message) => {
   };
 
   const scraperEvent = parseMessage(message);
-  const getSymbolPrice = async () => {
+  const getSymbolPrice = async (asset: string) => {
     const res = await fetch(
-      `https://api.binance.com/api/v3/ticker/price?symbol=${scraperEvent.asset}USDT`,
+      `https://api.binance.com/api/v3/ticker/price?symbol=${asset}USDT`,
     );
     const json = await res.json();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return parseFloat((json as any).price);
   };
-  const [channels, price] = await Promise.all([
-    getChannels(),
-    getSymbolPrice(),
-  ]);
-  const tradeNotification: TradeNotification = {
-    asset: scraperEvent.asset,
-    source: scraperEvent.source,
-    current_price: price,
-    message: scraperEvent.message,
-    received_at: scraperEvent.received_at,
-  };
+  if (scraperEvent.asset) {
+    const [channels, price] = await Promise.all([
+      getChannels(),
+      getSymbolPrice(scraperEvent.asset),
+    ]);
+    const tradeNotification: TradeNotification = {
+      asset: scraperEvent.asset,
+      source: scraperEvent.source,
+      current_price: price,
+      message: scraperEvent.message,
+      type: TradeNotificationType.SINGLE_TRADE_NOTIFICATION,
+      received_at: scraperEvent.received_at,
+    };
 
-  notifyChannels({
-    trade: tradeNotification,
-    channels: channels,
-    client,
-  });
+    notifyChannels({
+      trade: tradeNotification,
+      channels: channels,
+      client,
+    });
+  } else if (scraperEvent.assets) {
+    const [channels, ...prices] = await Promise.all([
+      getChannels(),
+      ...scraperEvent.assets.map(asset => getSymbolPrice(asset)),
+    ]);
+    const tradeNotification: TradeNotification = {
+      source: scraperEvent.source,
+      message: scraperEvent.message,
+      assets: scraperEvent.assets.map((asset, index) => ({
+        asset,
+        price: prices[index],
+      })),
+      type: TradeNotificationType.MULTI_TRADE_NOTIFICATION,
+      received_at: scraperEvent.received_at,
+    };
+    notifyChannels({
+      trade: tradeNotification,
+      channels: channels,
+      client,
+    });
+  }
 };
 
 export const ScraperHandler = {

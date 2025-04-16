@@ -8,14 +8,15 @@ import {
   EmbedType,
   Interaction,
   MessageFlags,
-  ModalBuilder,
   ModalSubmitInteraction,
   TextChannel,
-  TextInputBuilder,
-  TextInputStyle,
 } from 'discord.js';
 
-import { TradeEvent, TradeNotification } from '@/types/trade';
+import {
+  TradeEvent,
+  TradeNotification,
+  TradeNotificationType,
+} from '@/types/trade';
 import { aws } from '@/utils';
 
 const activeTradeEvents = new Map<string, TradeNotification>();
@@ -24,8 +25,9 @@ const getValidMessageId = async (
   interaction: ButtonInteraction | ModalSubmitInteraction,
 ) => {
   if (!interaction.message) return;
+  const asset = interaction.customId.split('_')[1];
   const message = await interaction.message.fetch();
-  const trade = activeTradeEvents.get(message.id);
+  const trade = activeTradeEvents.get(`${message.id}_${asset}`);
   if (!trade) {
     interaction.reply({
       content: 'Trade event not found',
@@ -41,31 +43,22 @@ const handleTradeInteraction = async (interaction: Interaction) => {
   const messageId = await getValidMessageId(interaction);
   if (!messageId) return;
 
-  if (interaction.customId === 'long' || interaction.customId === 'short') {
+  if (
+    interaction.customId.includes('long') ||
+    interaction.customId.includes('short')
+  ) {
+    const asset = interaction.customId.split('_')[1];
     await postTrade({
       direction: interaction.customId.toUpperCase() as 'LONG' | 'SHORT',
       messageId,
       interaction,
+      asset,
     });
-    activeTradeEvents.delete(messageId);
-  } else if (interaction.customId === 'customAmount') {
-    const modal = new ModalBuilder()
-      .setCustomId('customAmountModal')
-      .setTitle('Custom Trade');
-    const amountInput = new TextInputBuilder()
-      .setLabel('Amount')
-      .setCustomId('customAmountInput')
-      .setStyle(TextInputStyle.Short)
-      .setPlaceholder('123.45')
-      .setRequired(true);
-    const actionRow = new ActionRowBuilder<TextInputBuilder>().addComponents(
-      amountInput,
+    activeTradeEvents.delete(`${messageId}_${asset}`);
+  } else if (interaction.customId.includes('cancel')) {
+    activeTradeEvents.delete(
+      `${messageId}_${interaction.customId.split('_')[1]}`,
     );
-    modal.addComponents(actionRow);
-
-    await interaction.showModal(modal);
-  } else if (interaction.customId === 'cancel') {
-    activeTradeEvents.delete(messageId);
     interaction.reply({
       content: `Trade canceled`,
       flags: MessageFlags.Ephemeral,
@@ -73,75 +66,106 @@ const handleTradeInteraction = async (interaction: Interaction) => {
   }
 };
 
-const handleCustomAmountModal = async (interaction: Interaction) => {
-  if (!interaction.isModalSubmit()) return;
-  const messageId = await getValidMessageId(interaction);
-  if (!messageId) return;
-
-  if (interaction.customId === 'customAmountModal') {
-    const amount = parseFloat(
-      interaction.fields.getTextInputValue('customAmountInput'),
-    );
-    const direction = amount < 0 ? 'SHORT' : 'LONG';
-    await postTrade({
-      amount: Math.abs(amount),
-      direction,
-      messageId,
-      interaction,
-    });
-    activeTradeEvents.delete(messageId);
-  }
-};
-
 const buildTradeEmbed = (trade: TradeNotification) => {
-  const embed = EmbedBuilder.from({
-    title: `Asset: ${trade.asset}`,
-    description: `Source: ${trade.source}`,
-    type: EmbedType.Rich,
-    fields: [
-      {
-        name: 'Price',
-        value: `$${trade.current_price.toString()}`,
-        inline: false,
-      },
-      {
-        name: 'Message',
-        value: trade.message,
-        inline: false,
-      },
-      {
-        name: 'Received At',
-        value: trade.received_at.toISOString(),
-        inline: false,
-      },
-    ],
-  });
-  const longButton = new ButtonBuilder()
-    .setStyle(ButtonStyle.Success)
-    .setLabel('Long')
-    .setCustomId('long');
-  const shortButton = new ButtonBuilder()
-    .setStyle(ButtonStyle.Danger)
-    .setLabel('Short')
-    .setCustomId('short');
-  const customAmountButton = new ButtonBuilder()
-    .setStyle(ButtonStyle.Secondary)
-    .setLabel('Custom Amount')
-    .setCustomId('customAmount');
-  const cancelButton = new ButtonBuilder()
-    .setStyle(ButtonStyle.Secondary)
-    .setLabel('Cancel')
-    .setCustomId('cancel');
-  const actionRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    longButton,
-    shortButton,
-    customAmountButton,
-    cancelButton,
-  );
-  return {
-    embeds: [embed],
-    components: [actionRow],
-  };
+  if (trade.type === TradeNotificationType.SINGLE_TRADE_NOTIFICATION) {
+    const embed = EmbedBuilder.from({
+      title: `Source: ${trade.source}`,
+      description: `Asset: ${trade.asset}`,
+      type: EmbedType.Rich,
+      fields: [
+        {
+          name: 'Price',
+          value: `$${trade.current_price.toString()}`,
+          inline: false,
+        },
+        {
+          name: 'Message',
+          value: trade.message,
+          inline: false,
+        },
+        {
+          name: 'Received At',
+          value: trade.received_at.toISOString(),
+          inline: false,
+        },
+      ],
+    });
+    const longButton = new ButtonBuilder()
+      .setStyle(ButtonStyle.Success)
+      .setLabel('Long')
+      .setCustomId(`long_${trade.asset}`);
+    const shortButton = new ButtonBuilder()
+      .setStyle(ButtonStyle.Danger)
+      .setLabel('Short')
+      .setCustomId(`short_${trade.asset}`);
+    const cancelButton = new ButtonBuilder()
+      .setStyle(ButtonStyle.Secondary)
+      .setLabel('Cancel')
+      .setCustomId(`cancel_${trade.asset}`);
+    const actionRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      longButton,
+      shortButton,
+      cancelButton,
+    );
+    return {
+      embeds: [embed],
+      components: [actionRow],
+      assets: [trade.asset],
+    };
+  } else {
+    const embed = EmbedBuilder.from({
+      title: `Source: ${trade.source}`,
+      description: `Assets: ${trade.assets.map(a => a.asset).join(', ')}`,
+      type: EmbedType.Rich,
+      fields: [
+        ...trade.assets.map(asset => ({
+          name: `Asset: ${asset.asset}`,
+          value: `$${asset.price.toString()}`,
+          inline: false,
+        })),
+        {
+          name: 'Message',
+          value: trade.message,
+          inline: false,
+        },
+        {
+          name: 'Received At',
+          value: trade.received_at.toISOString(),
+          inline: false,
+        },
+      ],
+    });
+    const embeds = trade.assets.map(asset => {
+      const label = new ButtonBuilder()
+        .setStyle(ButtonStyle.Primary)
+        .setLabel(asset.asset)
+        .setCustomId(`asset_${asset.asset}`);
+      const longButton = new ButtonBuilder()
+        .setStyle(ButtonStyle.Success)
+        .setLabel('Long')
+        .setCustomId(`long_${asset.asset}`);
+      const shortButton = new ButtonBuilder()
+        .setStyle(ButtonStyle.Danger)
+        .setLabel('Short')
+        .setCustomId(`short_${asset.asset}`);
+      const cancelButton = new ButtonBuilder()
+        .setStyle(ButtonStyle.Secondary)
+        .setLabel('Cancel')
+        .setCustomId(`cancel_${asset.asset}`);
+      const actionRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+        label,
+        longButton,
+        shortButton,
+        cancelButton,
+      );
+      return actionRow;
+    });
+    return {
+      embeds: [embed],
+      components: embeds,
+      assets: trade.assets.map(asset => asset.asset),
+    };
+  }
 };
 
 const postTrade = async ({
@@ -149,13 +173,15 @@ const postTrade = async ({
   direction,
   messageId,
   interaction,
+  asset,
 }: {
   amount?: number;
   direction: 'LONG' | 'SHORT';
   messageId: string;
   interaction: ModalSubmitInteraction | ButtonInteraction;
+  asset: string;
 }) => {
-  const tradeEvent = activeTradeEvents.get(messageId);
+  const tradeEvent = activeTradeEvents.get(`${messageId}_${asset}`);
   if (!tradeEvent) {
     interaction.reply({
       content: 'Trade event not found',
@@ -164,12 +190,13 @@ const postTrade = async ({
     return;
   }
   const trade: TradeEvent = {
-    asset: tradeEvent.asset,
+    asset,
     direction,
     amount_usd: amount || 10,
     leverage: 3,
     transaction_time: new Date(),
   };
+  console.log(trade);
   await aws.postMessage(JSON.stringify(trade));
   await interaction.reply({
     content: `Placed ${trade.direction} trade for ${trade.asset} at $${trade.amount_usd} with ${trade.leverage}x leverage`,
@@ -191,14 +218,20 @@ export const notifyChannels = async ({
       channelId,
     )) as TextChannel | null;
     if (channel) {
-      const tradeEmbed = buildTradeEmbed(trade);
+      const { embeds, components, assets } = buildTradeEmbed(trade);
       const message = await channel.send({
-        embeds: tradeEmbed.embeds,
-        components: tradeEmbed.components,
+        embeds: embeds,
+        components: components,
       });
-      activeTradeEvents.set(message.id, trade);
+      assets.forEach(asset => {
+        activeTradeEvents.set(`${message.id}_${asset}`, {
+          ...trade,
+        });
+      });
       setTimeout(() => {
-        activeTradeEvents.delete(channelId);
+        assets.forEach(asset => {
+          activeTradeEvents.delete(`${message.id}_${asset}`);
+        });
       }, 60000);
     }
   }
@@ -206,5 +239,5 @@ export const notifyChannels = async ({
 
 export const interactionHandlers = [
   handleTradeInteraction,
-  handleCustomAmountModal,
+  // handleCustomAmountModal,
 ];

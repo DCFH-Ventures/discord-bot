@@ -1,5 +1,6 @@
 import { Message, OmitPartialGroupDMChannel } from 'discord.js';
 
+import { TradeNotificationType } from '@/types';
 import { database } from '@/utils';
 
 import { notifyChannels } from './tradeHandler';
@@ -65,14 +66,23 @@ const testCommand = async (
 ) => {
   if (message.author.bot) return;
 
-  if (message.content === '!test' && message.guild) {
+  if (message.content === '!test2' && message.guild) {
     await notifyChannels({
       client: message.client,
       trade: {
-        asset: 'DOGE',
         source: 'test',
-        current_price: 1000,
         message: 'test',
+        assets: [
+          {
+            asset: 'BTC',
+            price: 100,
+          },
+          {
+            asset: 'ETH',
+            price: 200,
+          },
+        ],
+        type: TradeNotificationType.MULTI_TRADE_NOTIFICATION,
         received_at: new Date(),
       },
       channels: [message.channel.id],

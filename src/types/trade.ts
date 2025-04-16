@@ -1,10 +1,27 @@
-export type TradeNotification = {
-  asset: string;
-  source: string;
-  current_price: number;
-  message: string;
-  received_at: Date;
-};
+export enum TradeNotificationType {
+  SINGLE_TRADE_NOTIFICATION = 'SINGLE_TRADE_NOTIFICATION',
+  MULTI_TRADE_NOTIFICATION = 'MULTI_TRADE_NOTIFICATION',
+}
+
+export type TradeNotification =
+  | {
+      asset: string;
+      source: string;
+      current_price: number;
+      message: string;
+      type: TradeNotificationType.SINGLE_TRADE_NOTIFICATION;
+      received_at: Date;
+    }
+  | {
+      source: string;
+      message: string;
+      assets: {
+        asset: string;
+        price: number;
+      }[];
+      type: TradeNotificationType.MULTI_TRADE_NOTIFICATION;
+      received_at: Date;
+    };
 
 export type TradeEvent = {
   asset: string;
