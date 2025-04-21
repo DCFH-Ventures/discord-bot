@@ -7,7 +7,7 @@ import {
   TradeNotification,
   TradeNotificationType,
 } from '@/types';
-import { database } from '@/utils';
+import { database, getSymbol } from '@/utils';
 
 import { notifyChannels } from './tradeHandler';
 
@@ -41,17 +41,22 @@ const handler = async (message: Message) => {
   const scraperEvent = parseMessage(message);
   const getSymbolPrice = async (asset: string) => {
     const res = await fetch(
-      `https://api.binance.com/api/v3/ticker/price?symbol=${asset}USDT`,
+      `https://fapi.binance.com/fapi/v2/ticker/price?symbol=${asset}USDT`,
     );
     const json = await res.json();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return parseFloat((json as any).price);
   };
   if (scraperEvent.asset) {
-    const [channels, price] = await Promise.all([
+    const [channels, price, symbol] = await Promise.all([
       getChannels(),
       getSymbolPrice(scraperEvent.asset),
+      getSymbol(`${scraperEvent.asset}USDT`),
     ]);
+    if (!symbol) {
+      console.error(`Symbol ${scraperEvent.asset} not found`);
+      return;
+    }
     const tradeNotification: TradeNotification = {
       asset: scraperEvent.asset,
       source: scraperEvent.source,

@@ -1,4 +1,4 @@
-import { Sequelize } from 'sequelize';
+import { QueryTypes, Sequelize } from 'sequelize';
 
 import config from '../config';
 
@@ -27,6 +27,22 @@ export const query = async (sql: string) => {
   }
 
   return sequelize.query(sql);
+};
+
+export const getSymbol = async (asset: string) => {
+  if (!sequelize) {
+    throw new Error('Database not initialized');
+  }
+  const res = await sequelize.query(
+    `select * from exchange_info.binance_exchange_info where symbol = :asset`,
+    {
+      type: QueryTypes.SELECT,
+      replacements: {
+        asset: asset.toUpperCase(),
+      },
+    },
+  );
+  return res[0];
 };
 
 export const database = {
