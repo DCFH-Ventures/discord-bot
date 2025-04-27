@@ -41,9 +41,10 @@ const handler = async (message: Message) => {
   const scraperEvent = parseMessage(message);
   const getSymbolPrice = async (asset: string) => {
     const res = await fetch(
-      `https://fapi.binance.com/fapi/v2/ticker/price?symbol=${asset}USDT`,
+      `https://fapi.binance.com/fapi/v2/ticker/price?symbol=${asset}`,
     );
     const json = await res.json();
+    console.log(json);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return parseFloat((json as any).price);
   };
@@ -51,7 +52,7 @@ const handler = async (message: Message) => {
     const [channels, price, symbol] = await Promise.all([
       getChannels(),
       getSymbolPrice(scraperEvent.asset),
-      getSymbol(`${scraperEvent.asset}USDT`),
+      getSymbol(scraperEvent.asset),
     ]);
     if (!symbol) {
       console.error(`Symbol ${scraperEvent.asset} not found`);
@@ -72,17 +73,22 @@ const handler = async (message: Message) => {
       client,
     });
   } else if (scraperEvent.assets) {
-    const [channels, ...prices] = await Promise.all([
+    const getPrices = scraperEvent.assets.map(asset => getSymbolPrice(asset));
+    const getSymbols = scraperEvent.assets.map(asset => getSymbol(asset));
+    const [channels, prices, symbols] = await Promise.all([
       getChannels(),
-      ...scraperEvent.assets.map(asset => getSymbolPrice(asset)),
+      Promise.all(getPrices),
+      Promise.all(getSymbols),
     ]);
     const tradeNotification: TradeNotification = {
       source: scraperEvent.source,
       message: scraperEvent.message,
-      assets: scraperEvent.assets.map((asset, index) => ({
-        asset,
-        price: prices[index],
-      })),
+      assets: scraperEvent.assets
+        .map((asset, index) => ({
+          asset,
+          price: prices[index],
+        }))
+        .filter((asset, index) => !!asset.price && !!symbols[index]),
       type: TradeNotificationType.MULTI_TRADE_NOTIFICATION,
       received_at: scraperEvent.received_at,
     };
