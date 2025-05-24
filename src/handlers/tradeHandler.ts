@@ -49,7 +49,9 @@ const handleTradeInteraction = async (interaction: Interaction) => {
   ) {
     const asset = interaction.customId.split('_')[1];
     await postTrade({
-      direction: interaction.customId.toUpperCase() as 'LONG' | 'SHORT',
+      direction: interaction.customId.toUpperCase().split('_')[0] as
+        | 'LONG'
+        | 'SHORT',
       messageId,
       interaction,
       asset,
