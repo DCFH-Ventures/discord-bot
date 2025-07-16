@@ -7,6 +7,8 @@ import tseslint from 'typescript-eslint';
 
 /** @type {import("typescript-eslint").Config} */
 export default [
+  pluginJs.configs.recommended,
+  ...tseslint.configs.recommended,
   {
     languageOptions: { globals: globals.node },
     plugins: {
@@ -17,10 +19,9 @@ export default [
       'prettier/prettier': 'error',
       'simple-import-sort/imports': 'error',
       'simple-import-sort/exports': 'error',
+      '@typescript-eslint/no-explicit-any': 'off',
     },
   },
-  pluginJs.configs.recommended,
-  ...tseslint.configs.recommended,
   {
     ignores: ['**/generated/**/*'], // don't lint generated files
   },

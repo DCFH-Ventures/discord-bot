@@ -1,5 +1,7 @@
 import { QueryTypes, Sequelize } from 'sequelize';
 
+import { NotificationChannel } from '@/types';
+
 import config from '../config';
 
 let sequelize: Sequelize;
@@ -43,6 +45,15 @@ export const getSymbol = async (asset: string) => {
     },
   );
   return res[0];
+};
+
+export const getChannels = async () => {
+  const sequelize = database.sequelize();
+  const res = await sequelize.query(
+    `select * from discord.notification_channel`,
+  );
+  const channels = res[0].map(r => (r as NotificationChannel).channel_id);
+  return channels;
 };
 
 export const database = {

@@ -30,3 +30,11 @@ export type TradeEvent = {
   leverage: number;
   transaction_time: Date;
 };
+
+export type Symbol = {
+  symbol: string;
+  baseAsset: string;
+  quoteAsset: string;
+  name: string;
+  blacklist: boolean;
+};

@@ -2,12 +2,11 @@ import { Message } from '@aws-sdk/client-sqs';
 
 import { discord } from '@/app';
 import {
-  NotificationChannel,
   ScraperEvent,
   TradeNotification,
   TradeNotificationType,
 } from '@/types';
-import { database, getSymbol } from '@/utils';
+import { getChannels, getSymbol, getSymbolPrice } from '@/utils';
 
 import { notifyChannels } from './tradeHandler';
 
@@ -29,25 +28,8 @@ const handler = async (message: Message) => {
     return;
   }
 
-  const getChannels = async () => {
-    const sequelize = database.sequelize();
-    const res = await sequelize.query(
-      `select * from discord.notification_channel`,
-    );
-    const channels = res[0].map(r => (r as NotificationChannel).channel_id);
-    return channels;
-  };
-
   const scraperEvent = parseMessage(message);
-  const getSymbolPrice = async (asset: string) => {
-    const res = await fetch(
-      `https://fapi.binance.com/fapi/v2/ticker/price?symbol=${asset}`,
-    );
-    const json = await res.json();
-    console.log(json);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return parseFloat((json as any).price);
-  };
+
   if (scraperEvent.asset) {
     const [channels, price, symbol] = await Promise.all([
       getChannels(),

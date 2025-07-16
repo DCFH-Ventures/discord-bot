@@ -1,7 +1,7 @@
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 
 import config from '@/config';
-import { commandHandlers, interactionHandlers } from '@/handlers';
+import { commandHandlers, ctTracker, interactionHandlers } from '@/handlers';
 
 let client: Client | null = null;
 
@@ -27,6 +27,8 @@ const init = async () => {
     commandHandlers.forEach(handler => {
       client?.on(Events.MessageCreate, handler);
     });
+
+    client.on(Events.MessageCreate, ctTracker.handler);
 
     client.login(config.TOKEN);
   } catch (error) {

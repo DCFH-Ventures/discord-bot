@@ -4,6 +4,7 @@ import {
   ButtonInteraction,
   ButtonStyle,
   Client,
+  Embed,
   EmbedBuilder,
   EmbedType,
   Interaction,
@@ -68,30 +69,38 @@ const handleTradeInteraction = async (interaction: Interaction) => {
   }
 };
 
-const buildTradeEmbed = (trade: TradeNotification) => {
+const buildTradeEmbed = ({
+  trade,
+  skipEmbed,
+}: {
+  trade: TradeNotification;
+  skipEmbed: boolean;
+}) => {
   if (trade.type === TradeNotificationType.SINGLE_TRADE_NOTIFICATION) {
-    const embed = EmbedBuilder.from({
-      title: `Source: ${trade.source}`,
-      description: `Asset: ${trade.asset}`,
-      type: EmbedType.Rich,
-      fields: [
-        {
-          name: 'Price',
-          value: `$${trade.current_price.toString()}`,
-          inline: false,
-        },
-        {
-          name: 'Message',
-          value: trade.message,
-          inline: false,
-        },
-        {
-          name: 'Received At',
-          value: trade.received_at.toISOString(),
-          inline: false,
-        },
-      ],
-    });
+    const embed = skipEmbed
+      ? undefined
+      : EmbedBuilder.from({
+          title: `Source: ${trade.source}`,
+          description: `Asset: ${trade.asset}`,
+          type: EmbedType.Rich,
+          fields: [
+            {
+              name: 'Price',
+              value: `$${trade.current_price.toString()}`,
+              inline: false,
+            },
+            {
+              name: 'Message',
+              value: trade.message,
+              inline: false,
+            },
+            {
+              name: 'Received At',
+              value: trade.received_at.toISOString(),
+              inline: false,
+            },
+          ],
+        });
     const longButton = new ButtonBuilder()
       .setStyle(ButtonStyle.Success)
       .setLabel('Long')
@@ -110,33 +119,35 @@ const buildTradeEmbed = (trade: TradeNotification) => {
       cancelButton,
     );
     return {
-      embeds: [embed],
+      embeds: embed ? [embed] : undefined,
       components: [actionRow],
       assets: [trade.asset],
     };
   } else {
-    const embed = EmbedBuilder.from({
-      title: `Source: ${trade.source}`,
-      description: `Assets: ${trade.assets.map(a => a.asset).join(', ')}`,
-      type: EmbedType.Rich,
-      fields: [
-        ...trade.assets.map(asset => ({
-          name: `Asset: ${asset.asset}`,
-          value: `$${asset.price.toString()}`,
-          inline: false,
-        })),
-        {
-          name: 'Message',
-          value: trade.message,
-          inline: false,
-        },
-        {
-          name: 'Received At',
-          value: trade.received_at.toISOString(),
-          inline: false,
-        },
-      ],
-    });
+    const embed = skipEmbed
+      ? undefined
+      : EmbedBuilder.from({
+          title: `Source: ${trade.source}`,
+          description: `Assets: ${trade.assets.map(a => a.asset).join(', ')}`,
+          type: EmbedType.Rich,
+          fields: [
+            ...trade.assets.map(asset => ({
+              name: `Asset: ${asset.asset}`,
+              value: `$${asset.price.toString()}`,
+              inline: false,
+            })),
+            {
+              name: 'Message',
+              value: trade.message,
+              inline: false,
+            },
+            {
+              name: 'Received At',
+              value: trade.received_at.toISOString(),
+              inline: false,
+            },
+          ],
+        });
     const embeds = trade.assets.map(asset => {
       const label = new ButtonBuilder()
         .setStyle(ButtonStyle.Primary)
@@ -163,7 +174,7 @@ const buildTradeEmbed = (trade: TradeNotification) => {
       return actionRow;
     });
     return {
-      embeds: [embed],
+      embeds: embed ? [embed] : undefined,
       components: embeds,
       assets: trade.assets.map(asset => asset.asset),
     };
@@ -210,19 +221,35 @@ export const notifyChannels = async ({
   client,
   trade,
   channels,
+  skipEmbed = false,
+  forwardedEmbeds,
 }: {
   client: Client;
   trade: TradeNotification;
   channels: string[];
+  skipEmbed?: boolean;
+  forwardedEmbeds?: Embed[];
 }) => {
   for (const channelId of channels) {
     const channel = (await client.channels.fetch(
       channelId,
     )) as TextChannel | null;
     if (channel) {
-      const { embeds, components, assets } = buildTradeEmbed(trade);
+      const { embeds, components, assets } = buildTradeEmbed({
+        trade,
+        skipEmbed,
+      });
       const message = await channel.send({
-        embeds: embeds,
+        ...(embeds
+          ? {
+              embeds,
+            }
+          : {}),
+        ...(forwardedEmbeds
+          ? {
+              embeds: forwardedEmbeds,
+            }
+          : {}),
         components: components,
       });
       assets.forEach(asset => {
