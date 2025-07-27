@@ -27,7 +27,6 @@ const handler = async (message: Message) => {
   console.log('CT Tracker message received:', message.content);
   console.log('CT Tracker message embeds:', message.embeds);
   const coins = await detectCoin(message.embeds[0]?.description || '');
-  console.log('Detected coins:', coins);
   if (coins.length === 0) {
     channel?.send({
       embeds: message.embeds,

@@ -1,7 +1,7 @@
 import { Message, OmitPartialGroupDMChannel } from 'discord.js';
 
-import { TradeNotificationType } from '@/types';
-import { database } from '@/utils';
+import { Symbol, TradeNotificationType } from '@/types';
+import { addBlacklist, database, detectCoin, toCamelCase } from '@/utils';
 
 import { notifyChannels } from './tradeHandler';
 
@@ -90,8 +90,92 @@ const testCommand = async (
   }
 };
 
+const addBlacklistCommand = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+  if (message.content === '!blacklist') return;
+  if (message.content.startsWith('!blacklist')) {
+    const args = message.content.split(' ').slice(1);
+    if (args.length < 2) {
+      await message.reply('Usage: !blacklist <symbol> <blacklistType>');
+      return;
+    }
+    const symbol = args[0].toUpperCase();
+    const blacklistType = args[1];
+    if (
+      !['symbol', 'baseAsset', 'quoteAsset', 'name'].includes(blacklistType)
+    ) {
+      await message.reply(
+        'Invalid blacklist type. Valid types are: symbol, baseAsset, quoteAsset, name',
+      );
+      return;
+    }
+    const blacklist = {
+      [blacklistType]: true,
+    };
+    try {
+      await addBlacklist({ symbol, blacklist });
+      await message.reply(`Blacklist updated for ${symbol}`);
+    } catch (error) {
+      await message.reply(
+        `Error updating blacklist: ${(error as Error).message}`,
+      );
+    }
+  }
+};
+
+const listBlacklistCommand = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+  if (message.content === '!blacklist') {
+    const symbols = (
+      await database.query(
+        `select symbol, blacklist from exchange_info.binance_exchange_info`,
+      )
+    )[0].map(toCamelCase) as unknown[] as Array<Symbol>;
+    const blacklistEntries = symbols.filter(symbol =>
+      Object.values(symbol.blacklist).some(value => value),
+    );
+    await message.reply(
+      `Blacklist entries:\n${
+        blacklistEntries
+          .map(symbol => {
+            const blacklist = Object.entries(symbol.blacklist)
+              // eslint-disable-next-line @typescript-eslint/no-unused-vars
+              .filter(([_, value]) => value)
+              .map(([key]) => key)
+              .join(', ');
+            return `${symbol.symbol}: ${blacklist}`;
+          })
+          .join('\n') || 'No blacklist entries found.'
+      }`,
+    );
+  }
+};
+
+const testDetectCoin = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+  if (message.content.startsWith('!detectcoin')) {
+    const coins = await detectCoin(message.content);
+    if (coins.length === 0) {
+      await message.reply('No coins detected');
+    } else {
+      await message.reply(
+        `Detected coins: ${coins.map(c => c.symbol).join(', ')}`,
+      );
+    }
+  }
+};
+
 export const commandHandlers = [
   registerChannel,
   unregisterChannel,
   testCommand,
+  addBlacklistCommand,
+  listBlacklistCommand,
+  testDetectCoin,
 ];

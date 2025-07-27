@@ -36,5 +36,10 @@ export type Symbol = {
   baseAsset: string;
   quoteAsset: string;
   name: string;
-  blacklist: boolean;
+  blacklist: {
+    symbol: boolean;
+    baseAsset: boolean;
+    quoteAsset: boolean;
+    name: boolean;
+  };
 };
