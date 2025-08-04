@@ -1,6 +1,6 @@
 import { QueryTypes, Sequelize } from 'sequelize';
 
-import { NotificationChannel } from '@/types';
+import { NotificationChannel, TradeAmount } from '@/types';
 
 import config from '../config';
 
@@ -54,6 +54,25 @@ export const getChannels = async () => {
   );
   const channels = res[0].map(r => (r as NotificationChannel).channel_id);
   return channels;
+};
+
+export const getTradeAmount = async (asset: string) => {
+  if (!sequelize) {
+    throw new Error('Database not initialized');
+  }
+  const res = await sequelize.query(
+    `select * from exchange_info.trade_amount where symbol = :asset`,
+    {
+      type: QueryTypes.SELECT,
+      replacements: {
+        asset: asset.toUpperCase(),
+      },
+    },
+  );
+  if (res.length === 0) {
+    return undefined;
+  }
+  return (res[0] as TradeAmount).amount;
 };
 
 export const database = {

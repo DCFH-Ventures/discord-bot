@@ -18,7 +18,7 @@ import {
   TradeNotification,
   TradeNotificationType,
 } from '@/types/trade';
-import { aws } from '@/utils';
+import { getTradeAmount } from '@/utils';
 
 const activeTradeEvents = new Map<string, TradeNotification>();
 
@@ -49,6 +49,7 @@ const handleTradeInteraction = async (interaction: Interaction) => {
     interaction.customId.includes('short')
   ) {
     const asset = interaction.customId.split('_')[1];
+    const amount = await getTradeAmount(asset);
     await postTrade({
       direction: interaction.customId.toUpperCase().split('_')[0] as
         | 'LONG'
@@ -56,6 +57,7 @@ const handleTradeInteraction = async (interaction: Interaction) => {
       messageId,
       interaction,
       asset,
+      amount,
     });
     activeTradeEvents.delete(`${messageId}_${asset}`);
   } else if (interaction.customId.includes('cancel')) {
@@ -210,7 +212,7 @@ const postTrade = async ({
     transaction_time: new Date(),
   };
   console.log(trade);
-  await aws.postMessage(JSON.stringify(trade));
+  // await aws.postMessage(JSON.stringify(trade));
   await interaction.reply({
     content: `Placed ${trade.direction} trade for ${trade.asset} at $${trade.amount_usd} with ${trade.leverage}x leverage`,
     flags: MessageFlags.Ephemeral,

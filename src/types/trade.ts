@@ -31,6 +31,13 @@ export type TradeEvent = {
   transaction_time: Date;
 };
 
+export type TradeAmount = {
+  symbol: string;
+  amount: number;
+  created_at: Date;
+  updated_at: Date;
+};
+
 export type Symbol = {
   symbol: string;
   baseAsset: string;

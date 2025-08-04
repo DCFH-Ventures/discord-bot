@@ -1,6 +1,7 @@
 import { Message, OmitPartialGroupDMChannel } from 'discord.js';
+import { QueryTypes } from 'sequelize';
 
-import { Symbol, TradeNotificationType } from '@/types';
+import { Symbol, TradeAmount, TradeNotificationType } from '@/types';
 import { addBlacklist, database, detectCoin, toCamelCase } from '@/utils';
 
 import { notifyChannels } from './tradeHandler';
@@ -74,11 +75,11 @@ const testCommand = async (
         message: 'test',
         assets: [
           {
-            asset: 'BTC',
+            asset: 'BTCUSDT',
             price: 100,
           },
           {
-            asset: 'ETH',
+            asset: 'ETHUSDT',
             price: 200,
           },
         ],
@@ -171,6 +172,77 @@ const testDetectCoin = async (
   }
 };
 
+const setTradeAmount = async (
+  message: Message,
+): Promise<string | undefined> => {
+  if (message.author.bot) return;
+  if (!message.content.startsWith('!settradeamount')) return;
+  const args = message.content
+    .split(' ')
+    .slice(1)
+    .filter(arg => arg.trim() !== '');
+  const sequelize = database.sequelize();
+  if (args.length < 2) {
+    await message.reply('Usage: !settradeamount <asset> <amount | default>');
+    return undefined;
+  }
+  const asset = args[0].toUpperCase();
+  if (args[1] === 'default') {
+    await sequelize.query(
+      `delete from exchange_info.trade_amount where symbol = :asset`,
+      {
+        replacements: {
+          asset,
+        },
+      },
+    );
+    await message.reply(`Trade amount for ${asset} reset to default`);
+    return asset;
+  }
+  const amount = parseInt(args[1]);
+  if (isNaN(amount) || amount <= 0) {
+    await message.reply('Invalid amount. Please provide a positive number.');
+    return undefined;
+  }
+  await sequelize.query(
+    `insert into exchange_info.trade_amount (symbol, amount) 
+     values (:asset, :amount) on conflict (symbol) do update 
+     set amount = :amount, updated_at = now()`,
+    {
+      replacements: {
+        asset,
+        amount,
+      },
+    },
+  );
+  await message.reply(`Trade amount for ${asset} set to $${amount}`);
+  return asset;
+};
+
+export const getTradeAmounts = async (message: Message) => {
+  if (message.author.bot) return;
+  if (message.content === '!tradeamounts') {
+    const sequelize = database.sequelize();
+    const res = await sequelize.query(
+      `select * from exchange_info.trade_amount order by symbol`,
+      {
+        type: QueryTypes.SELECT,
+      },
+    );
+    const tradeAmounts = res.map(
+      toCamelCase,
+    ) as unknown[] as Array<TradeAmount>;
+    if (tradeAmounts.length === 0) {
+      await message.reply('No trade amounts set');
+      return;
+    }
+    const response = tradeAmounts
+      .map(ta => `${ta.symbol}: $${ta.amount}`)
+      .join('\n');
+    await message.reply(`Trade amounts:\n${response}`);
+  }
+};
+
 export const commandHandlers = [
   registerChannel,
   unregisterChannel,
@@ -178,4 +250,6 @@ export const commandHandlers = [
   addBlacklistCommand,
   listBlacklistCommand,
   testDetectCoin,
+  setTradeAmount,
+  getTradeAmounts,
 ];
