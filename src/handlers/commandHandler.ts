@@ -219,7 +219,7 @@ const setTradeAmount = async (
   return asset;
 };
 
-export const getTradeAmounts = async (message: Message) => {
+const getTradeAmounts = async (message: Message) => {
   if (message.author.bot) return;
   if (message.content === '!tradeamounts') {
     const sequelize = database.sequelize();
@@ -243,6 +243,94 @@ export const getTradeAmounts = async (message: Message) => {
   }
 };
 
+const addTwitterHandleToCoin = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+  if (message.content.startsWith('!addtwitter')) {
+    const args = message.content.split(' ').slice(1);
+    if (args.length < 2) {
+      await message.reply('Usage: !addtwitter <twitterHandle> <symbol>');
+      return;
+    }
+    const twitterHandle = args[0].toLowerCase();
+    const symbol = args[1].toUpperCase();
+    const sequelize = database.sequelize();
+    const transaction = await sequelize.transaction();
+    try {
+    const res = await sequelize.query(
+      `insert into twitter.twitter_handle (handle)
+       values (:handle) on conflict (handle) do update set handle = :handle
+       returning twitter_handle_id`,
+      {
+        replacements: {
+          handle: twitterHandle,
+        },
+        transaction,
+      },
+    );
+    const twitterHandleId = (res[0][0] as { twitter_handle_id: number })?.twitter_handle_id;
+    await sequelize.query(
+      `insert into twitter.twitter_handle_symbol (twitter_handle_id, binance_exchange_info_id)
+       values (:twitter_handle_id, (select binance_exchange_info_id from exchange_info.binance_exchange_info where symbol = :symbol))
+       on conflict (twitter_handle_id, binance_exchange_info_id) do nothing`,
+      {
+        replacements: {
+          symbol,
+          twitter_handle_id: twitterHandleId,
+        },
+        transaction,
+      },
+    );
+    await transaction.commit();
+    await message.reply(`Twitter handle for ${symbol} set to ${twitterHandle}`);
+  } catch (error) {
+      console.error('Error adding Twitter handle:', error);
+      await transaction.rollback();
+      await message.reply(`Error adding Twitter handle: ${(error as Error).message}`);
+      return;
+    }
+  }
+};
+
+const removeTwitterHandleFromCoin = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+  if (message.content.startsWith('!removetwitter')) {
+    const args = message.content.split(' ').slice(1);
+    if (args.length < 2) {
+      await message.reply('Usage: !removetwitter <twitterHandle> <symbol>');
+      return;
+    }
+    const twitterHandle = args[0].toLowerCase();
+    const symbol = args[1].toUpperCase();
+    const sequelize = database.sequelize();
+    const transaction = await sequelize.transaction();
+    try {
+      await sequelize.query(
+        `delete from twitter.twitter_handle_symbol
+         where twitter_handle_id = (select twitter_handle_id from twitter.twitter_handle where handle = :handle)
+         and binance_exchange_info_id = (select binance_exchange_info_id from exchange_info.binance_exchange_info where symbol = :symbol)`,
+        {
+          replacements: {
+            handle: twitterHandle,
+            symbol,
+          },
+          transaction,
+        },
+      );
+      await transaction.commit();
+      await message.reply(`Twitter handle ${twitterHandle} removed from ${symbol}`);
+    } catch (error) {
+      console.error('Error removing Twitter handle:', error);
+      await transaction.rollback();
+      await message.reply(`Error removing Twitter handle: ${(error as Error).message}`);
+      return;
+    }
+  }
+};
+
 export const commandHandlers = [
   registerChannel,
   unregisterChannel,
@@ -252,4 +340,6 @@ export const commandHandlers = [
   testDetectCoin,
   setTradeAmount,
   getTradeAmounts,
+  addTwitterHandleToCoin,
+  removeTwitterHandleFromCoin,
 ];
