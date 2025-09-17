@@ -331,6 +331,44 @@ const removeTwitterHandleFromCoin = async (
   }
 };
 
+export const registerSelfbotChannel = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+
+  if (message.content.startsWith('!registerSelfbotChannel')) {
+    const args = message.content.split(' ').slice(1);
+    if (args.length < 1) {
+      await message.reply('Usage: !registerSelfbotChannel <channelId>');
+      return;
+    }
+    const channelId = args[0];
+    const sequelize = database.sequelize();
+    const res = await sequelize.query(
+      `select * from discord.selfbot_channel where channel_id = :channel_id`,
+      {
+        replacements: {
+          channel_id: channelId,
+        },
+      },
+    );
+    if (res[0].length) {
+      await message.reply('Channel already registered');
+      return;
+    }
+    await sequelize.query(
+      `insert into discord.selfbot_channel (channel_id, created_by) values (:channel_id, :created_by) on conflict do nothing`,
+      {
+        replacements: {
+          channel_id: channelId,
+          created_by: message.author.id,
+        },
+      },
+    );
+    await message.reply('Channel registered');
+  }
+};
+
 export const commandHandlers = [
   registerChannel,
   unregisterChannel,
@@ -342,4 +380,5 @@ export const commandHandlers = [
   getTradeAmounts,
   addTwitterHandleToCoin,
   removeTwitterHandleFromCoin,
+  registerSelfbotChannel,
 ];

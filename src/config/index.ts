@@ -19,4 +19,5 @@ export default {
     database: process.env.DB_NAME || error(),
   },
   TOKEN: process.env.BOT_TOKEN || error(),
+  DISCORD_SELFBOT_TOKEN: process.env.DISCORD_SELFBOT_TOKEN || error(),
 };
