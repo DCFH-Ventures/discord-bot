@@ -343,6 +343,11 @@ export const registerSelfbotChannel = async (
       return;
     }
     const channelId = args[0];
+    const sanitizedChannelId = parseInt(channelId, 10);
+    if (isNaN(sanitizedChannelId)) {
+      await message.reply('Invalid channel ID');
+      return;
+    }
     const sequelize = database.sequelize();
     const res = await sequelize.query(
       `select * from discord.selfbot_channel where channel_id = :channel_id`,

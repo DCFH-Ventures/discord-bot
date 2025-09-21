@@ -1,4 +1,4 @@
-import { Client } from "discord.js-selfbot-v13";
+import { Client, GuildChannel } from "discord.js-selfbot-v13";
 import { database } from "./utils";
 import { QueryTypes } from "sequelize";
 import config from "./config";
@@ -24,6 +24,10 @@ const init = () => {
     );
     if (res.length > 0) {
       message.forward(autoforwardChannelId);
+      const channel = await client.channels.fetch(autoforwardChannelId);
+      if (channel && channel.isText()) {
+        await channel.send(`Server: ${message.guild?.name}\nChannel: ${(message.channel as unknown as GuildChannel).name}\nUser: ${message.author.tag}`);
+      }
     }
   });
   client.login(config.DISCORD_SELFBOT_TOKEN);
