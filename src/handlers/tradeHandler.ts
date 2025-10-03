@@ -18,7 +18,7 @@ import {
   TradeNotification,
   TradeNotificationType,
 } from '@/types/trade';
-import { getTradeAmount } from '@/utils';
+import { aws, getTradeAmount } from '@/utils';
 
 const activeTradeEvents = new Map<string, TradeNotification>();
 
@@ -211,8 +211,7 @@ const postTrade = async ({
     leverage: 3,
     transaction_time: new Date(),
   };
-  console.log(trade);
-  // await aws.postMessage(JSON.stringify(trade));
+  await aws.postMessage(JSON.stringify(trade));
   await interaction.reply({
     content: `Placed ${trade.direction} trade for ${trade.asset} at $${trade.amount_usd} with ${trade.leverage}x leverage`,
     flags: MessageFlags.Ephemeral,
