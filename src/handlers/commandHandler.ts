@@ -374,6 +374,85 @@ export const registerSelfbotChannel = async (
   }
 };
 
+export const registerTelegramChannel = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+
+  if (message.content.startsWith('!registerTelegramChannel')) {
+    const args = message.content.split(' ').slice(1);
+    if (args.length < 1) {
+      await message.reply('Usage: !registerTelegramChannel <url>');
+      return;
+    }
+    const url = args[0];
+    const sanitizedUrl = url.trim().toLocaleLowerCase();
+    if (!sanitizedUrl.startsWith('https://t.me/')) {
+      await message.reply('Invalid Telegram channel URL');
+      return;
+    }
+    // const channelId = message.channelId;
+    const channelId = '1343992549496328203'; // Hardcoded for now
+    const sequelize = database.sequelize();
+    const res = await sequelize.query(
+      `select * from handler.telegram_handler where telegram_url = :url and channel_id = :channel_id`,
+      {
+        replacements: {
+          url: sanitizedUrl,
+          channel_id: channelId,
+        },
+      },
+    );
+    if (res[0].length) {
+      await message.reply('Telegram channel already registered');
+      return;
+    }
+    await sequelize.query(
+      `insert into handler.telegram_handler (telegram_url, channel_id, created_by) values (:url, :channel_id, :created_by) on conflict do nothing`,
+      {
+        replacements: {
+          url: sanitizedUrl,
+          channel_id: channelId,
+          created_by: message.author.id,
+        },
+      },
+    );
+    await message.reply('Telegram channel registered');
+  }
+};
+
+export const removeTelegramChannel = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+
+  if (message.content.startsWith('!removeTelegramChannel')) {
+    const args = message.content.split(' ').slice(1);
+    if (args.length < 1) {
+      await message.reply('Usage: !removeTelegramChannel <url>');
+      return;
+    }
+    const url = args[0];
+    const sanitizedUrl = url.trim().toLocaleLowerCase();
+    if (!sanitizedUrl.startsWith('https://t.me/')) {
+      await message.reply('Invalid Telegram channel URL');
+      return;
+    }
+    const channelId = message.channelId;
+    const sequelize = database.sequelize();
+    await sequelize.query(
+      `delete from handler.telegram_handler where telegram_url = :url and channel_id = :channel_id`,
+      {
+        replacements: {
+          url: sanitizedUrl,
+          channel_id: channelId,
+        },
+      },
+    );
+    await message.reply('Telegram channel removed');
+  }
+};
+
 export const commandHandlers = [
   registerChannel,
   unregisterChannel,
@@ -386,4 +465,6 @@ export const commandHandlers = [
   addTwitterHandleToCoin,
   removeTwitterHandleFromCoin,
   registerSelfbotChannel,
+  registerTelegramChannel,
+  removeTelegramChannel,
 ];
