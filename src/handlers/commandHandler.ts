@@ -453,6 +453,28 @@ export const removeTelegramChannel = async (
   }
 };
 
+export const listTelegramChannels = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+
+  if (message.content === '!listTelegramChannels') {
+    const sequelize = database.sequelize();
+    const res = await sequelize.query(
+      `select * from handler.telegram_handler`,
+      {
+        type: QueryTypes.SELECT,
+      },
+    );
+    if (res.length === 0) {
+      await message.reply('No Telegram channels registered');
+      return;
+    }
+    const channels = res.map((row: any) => row.telegram_url).join('\n');
+    await message.reply(`Registered Telegram channels:\n${channels}`);
+  }
+};
+
 export const commandHandlers = [
   registerChannel,
   unregisterChannel,
@@ -467,4 +489,5 @@ export const commandHandlers = [
   registerSelfbotChannel,
   registerTelegramChannel,
   removeTelegramChannel,
+  listTelegramChannels,
 ];
