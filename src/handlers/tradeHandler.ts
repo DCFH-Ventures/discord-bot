@@ -240,18 +240,15 @@ export const notifyChannels = async ({
         trade,
         skipEmbed,
       });
+      const combinedEmbeds = [ ...(forwardedEmbeds || []), ...(embeds || [])];
       const message = await channel.send({
-        ...(embeds
+        ...(combinedEmbeds
           ? {
-              embeds,
-            }
-          : {}),
-        ...(forwardedEmbeds
-          ? {
-              embeds: forwardedEmbeds,
+              embeds: combinedEmbeds,
             }
           : {}),
         components: components,
+        content: trade.handleName ? `Handle Name: ${trade.handleName}\n` : '' + `Received at: <t:${Math.floor(new Date().getTime() / 1000)}:f>`,
       });
       assets.forEach(asset => {
         activeTradeEvents.set(`${message.id}_${asset}`, {

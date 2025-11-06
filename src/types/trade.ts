@@ -10,6 +10,7 @@ export type TradeNotification =
       current_price: number;
       message: string;
       type: TradeNotificationType.SINGLE_TRADE_NOTIFICATION;
+      handleName?: string;
       received_at: Date;
     }
   | {
@@ -19,6 +20,7 @@ export type TradeNotification =
         asset: string;
         price: number;
       }[];
+      handleName?: string;
       type: TradeNotificationType.MULTI_TRADE_NOTIFICATION;
       received_at: Date;
     };

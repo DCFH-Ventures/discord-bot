@@ -43,6 +43,20 @@ const handler = async (message: Message) => {
       },
     },
   );
+  const handleNameQuery = await sequelize.query(
+    `select name from twitter.twitter_handle_name
+    inner join twitter.twitter_handle using (twitter_handle_id)
+    where handle = :handle
+    and guild_id = :guildId`,
+    {
+      type: QueryTypes.SELECT,
+      replacements: {
+        handle,
+        guildId: message.guild?.id,
+      },
+    },
+  );
+  const handleName = handleNameQuery.length > 0 ? (handleNameQuery[0] as { name: string }).name : undefined;
   const mappedCoins: Symbol[] = mappedHandleToCoin.map(
     (row: any) => ({
       symbol: row.symbol,
@@ -76,6 +90,7 @@ const handler = async (message: Message) => {
         price: prices[index],
       }))
       .filter((asset, index) => !!asset.price && !!symbols[index]),
+    handleName,
     type: TradeNotificationType.MULTI_TRADE_NOTIFICATION,
     received_at: new Date(),
   };

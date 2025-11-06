@@ -475,6 +475,89 @@ export const listTelegramChannels = async (
   }
 };
 
+export const addTwitterHandleName = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+
+  if (message.content.startsWith('!addHandleName')) {
+    const args = message.content.split(' ').slice(1);
+    if (args.length < 2) {
+      await message.reply('Usage: !addHandleName <handle> <name>');
+      return;
+    }
+    const handle = args[0].toLowerCase();
+    const name = args.slice(1).join(' ');
+    const sequelize = database.sequelize();
+    const res = await sequelize.query(
+      `select * from twitter.twitter_handle where handle = :handle`,
+      {
+        replacements: {
+          handle,
+        },
+      },
+    );
+    if (res[0].length === 0) {
+      await message.reply(`Handle ${handle} does not exist. Please add it first.`);
+      return;
+    }
+    const twitterHandleId = (res[0]?.[0] as { twitter_handle_id: number })?.twitter_handle_id;
+    const guildId = message.guild?.id;
+    await sequelize.query(
+      `insert into twitter.twitter_handle_name (twitter_handle_id, name, guild_id)
+       values (:twitter_handle_id, :name, :guild_id) on conflict (twitter_handle_id, guild_id) do update set name = :name`,
+      {
+        replacements: {
+          twitter_handle_id: twitterHandleId,
+          name,
+          guild_id: guildId,
+        },
+      },
+    );
+    await message.reply(`Handle ${handle} added with name "${name}"`);
+  }
+};
+
+export const removeTwitterHandleName = async (
+  message: OmitPartialGroupDMChannel<Message<boolean>>,
+) => {
+  if (message.author.bot) return;
+
+  if (message.content.startsWith('!removeHandleName')) {
+    const args = message.content.split(' ').slice(1);
+    if (args.length < 1) {
+      await message.reply('Usage: !removeHandleName <handle>');
+      return;
+    }
+    const handle = args[0].toLowerCase();
+    const sequelize = database.sequelize();
+    const res = await sequelize.query(
+      `select * from twitter.twitter_handle where handle = :handle`,
+      {
+        replacements: {
+          handle,
+        },
+      },
+    );
+    if (res[0].length === 0) {
+      await message.reply(`Handle ${handle} does not exist.`);
+      return;
+    }
+    const twitterHandleId = (res[0]?.[0] as { twitter_handle_id: number })?.twitter_handle_id;
+    const guildId = message.guild?.id;
+    await sequelize.query(
+      `delete from twitter.twitter_handle_name where twitter_handle_id = :twitter_handle_id and guild_id = :guild_id`,
+      {
+        replacements: {
+          twitter_handle_id: twitterHandleId,
+          guild_id: guildId,
+        },
+      },
+    );
+    await message.reply(`Removed name for handle ${handle}`);
+  }
+};
+
 export const commandHandlers = [
   registerChannel,
   unregisterChannel,
@@ -490,4 +573,6 @@ export const commandHandlers = [
   registerTelegramChannel,
   removeTelegramChannel,
   listTelegramChannels,
+  addTwitterHandleName,
+  removeTwitterHandleName,
 ];
