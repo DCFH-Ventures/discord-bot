@@ -52,7 +52,7 @@ const handler = async (message: Message) => {
       type: QueryTypes.SELECT,
       replacements: {
         handle,
-        guildId: message.guild?.id,
+        guildId: '1343787173979099287',
       },
     },
   );

@@ -248,7 +248,7 @@ export const notifyChannels = async ({
             }
           : {}),
         components: components,
-        content: trade.handleName ? `Handle Name: ${trade.handleName}\n` : '' + `Received at: <t:${Math.floor(new Date().getTime() / 1000)}:f>`,
+        content: (trade.handleName ? `Handle Name: ${trade.handleName}\n` : '') + `Received at: <t:${Math.floor(new Date().getTime() / 1000)}:f>`,
       });
       assets.forEach(asset => {
         activeTradeEvents.set(`${message.id}_${asset}`, {
