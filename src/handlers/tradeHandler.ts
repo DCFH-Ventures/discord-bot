@@ -231,16 +231,21 @@ export const notifyChannels = async ({
   skipEmbed?: boolean;
   forwardedEmbeds?: Embed[];
 }) => {
+  console.log(trade);
+  const guildIds = trade.guildIds || [];
   for (const channelId of channels) {
     const channel = (await client.channels.fetch(
       channelId,
     )) as TextChannel | null;
-    if (channel) {
+    if (
+      channel &&
+      (guildIds.length === 0 || guildIds.includes(channel.guildId))
+    ) {
       const { embeds, components, assets } = buildTradeEmbed({
         trade,
         skipEmbed,
       });
-      const combinedEmbeds = [ ...(forwardedEmbeds || []), ...(embeds || [])];
+      const combinedEmbeds = [...(forwardedEmbeds || []), ...(embeds || [])];
       const message = await channel.send({
         ...(combinedEmbeds
           ? {
@@ -248,7 +253,9 @@ export const notifyChannels = async ({
             }
           : {}),
         components: components,
-        content: (trade.handleName ? `Handle Name: ${trade.handleName}\n` : '') + `Received at: <t:${Math.floor(new Date().getTime() / 1000)}:f>`,
+        content:
+          (trade.handleName ? `Handle Name: ${trade.handleName}\n` : '') +
+          `Received at: <t:${Math.floor(new Date().getTime() / 1000)}:f>`,
       });
       assets.forEach(asset => {
         activeTradeEvents.set(`${message.id}_${asset}`, {

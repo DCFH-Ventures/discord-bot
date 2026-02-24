@@ -9,6 +9,7 @@ export type TradeNotification =
       source: string;
       current_price: number;
       message: string;
+      guildIds?: string[];
       type: TradeNotificationType.SINGLE_TRADE_NOTIFICATION;
       handleName?: string;
       received_at: Date;
@@ -21,6 +22,7 @@ export type TradeNotification =
         price: number;
       }[];
       handleName?: string;
+      guildIds?: string[];
       type: TradeNotificationType.MULTI_TRADE_NOTIFICATION;
       received_at: Date;
     };
@@ -45,6 +47,7 @@ export type Symbol = {
   baseAsset: string;
   quoteAsset: string;
   name: string;
+  guildId?: string;
   blacklist: {
     symbol: boolean;
     baseAsset: boolean;

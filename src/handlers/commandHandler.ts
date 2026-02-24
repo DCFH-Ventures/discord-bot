@@ -258,36 +258,42 @@ const addTwitterHandleToCoin = async (
     const sequelize = database.sequelize();
     const transaction = await sequelize.transaction();
     try {
-    const res = await sequelize.query(
-      `insert into twitter.twitter_handle (handle)
-       values (:handle) on conflict (handle) do update set handle = :handle
-       returning twitter_handle_id`,
-      {
-        replacements: {
-          handle: twitterHandle,
+      const res = await sequelize.query(
+        `insert into twitter.twitter_handle (handle)
+        values (:handle) on conflict (handle) do update set handle = :handle
+        returning twitter_handle_id`,
+        {
+          replacements: {
+            handle: twitterHandle,
+          },
+          transaction,
         },
-        transaction,
-      },
-    );
-    const twitterHandleId = (res[0][0] as { twitter_handle_id: number })?.twitter_handle_id;
-    await sequelize.query(
-      `insert into twitter.twitter_handle_symbol (twitter_handle_id, binance_exchange_info_id)
-       values (:twitter_handle_id, (select binance_exchange_info_id from exchange_info.binance_exchange_info where symbol = :symbol))
-       on conflict (twitter_handle_id, binance_exchange_info_id) do nothing`,
-      {
-        replacements: {
-          symbol,
-          twitter_handle_id: twitterHandleId,
+      );
+      const twitterHandleId = (res[0][0] as { twitter_handle_id: number })
+        ?.twitter_handle_id;
+      await sequelize.query(
+        `insert into twitter.twitter_handle_symbol (twitter_handle_id, binance_exchange_info_id, guild_id)
+        values (:twitter_handle_id, (select binance_exchange_info_id from exchange_info.binance_exchange_info where symbol = :symbol), :guild_id)
+        on conflict (twitter_handle_id, binance_exchange_info_id) do nothing`,
+        {
+          replacements: {
+            symbol,
+            twitter_handle_id: twitterHandleId,
+            guild_id: message.guildId,
+          },
+          transaction,
         },
-        transaction,
-      },
-    );
-    await transaction.commit();
-    await message.reply(`Twitter handle for ${symbol} set to ${twitterHandle}`);
-  } catch (error) {
+      );
+      await transaction.commit();
+      await message.reply(
+        `Twitter handle for ${symbol} set to ${twitterHandle}`,
+      );
+    } catch (error) {
       console.error('Error adding Twitter handle:', error);
       await transaction.rollback();
-      await message.reply(`Error adding Twitter handle: ${(error as Error).message}`);
+      await message.reply(
+        `Error adding Twitter handle: ${(error as Error).message}`,
+      );
       return;
     }
   }
@@ -311,21 +317,27 @@ const removeTwitterHandleFromCoin = async (
       await sequelize.query(
         `delete from twitter.twitter_handle_symbol
          where twitter_handle_id = (select twitter_handle_id from twitter.twitter_handle where handle = :handle)
-         and binance_exchange_info_id = (select binance_exchange_info_id from exchange_info.binance_exchange_info where symbol = :symbol)`,
+         and binance_exchange_info_id = (select binance_exchange_info_id from exchange_info.binance_exchange_info where symbol = :symbol)
+         and guild_id = :guild_id`,
         {
           replacements: {
             handle: twitterHandle,
             symbol,
+            guild_id: message.guildId,
           },
           transaction,
         },
       );
       await transaction.commit();
-      await message.reply(`Twitter handle ${twitterHandle} removed from ${symbol}`);
+      await message.reply(
+        `Twitter handle ${twitterHandle} removed from ${symbol}`,
+      );
     } catch (error) {
       console.error('Error removing Twitter handle:', error);
       await transaction.rollback();
-      await message.reply(`Error removing Twitter handle: ${(error as Error).message}`);
+      await message.reply(
+        `Error removing Twitter handle: ${(error as Error).message}`,
+      );
       return;
     }
   }
@@ -498,10 +510,13 @@ export const addTwitterHandleName = async (
       },
     );
     if (res[0].length === 0) {
-      await message.reply(`Handle ${handle} does not exist. Please add it first.`);
+      await message.reply(
+        `Handle ${handle} does not exist. Please add it first.`,
+      );
       return;
     }
-    const twitterHandleId = (res[0]?.[0] as { twitter_handle_id: number })?.twitter_handle_id;
+    const twitterHandleId = (res[0]?.[0] as { twitter_handle_id: number })
+      ?.twitter_handle_id;
     const guildId = message.guild?.id;
     await sequelize.query(
       `insert into twitter.twitter_handle_name (twitter_handle_id, name, guild_id)
@@ -543,7 +558,8 @@ export const removeTwitterHandleName = async (
       await message.reply(`Handle ${handle} does not exist.`);
       return;
     }
-    const twitterHandleId = (res[0]?.[0] as { twitter_handle_id: number })?.twitter_handle_id;
+    const twitterHandleId = (res[0]?.[0] as { twitter_handle_id: number })
+      ?.twitter_handle_id;
     const guildId = message.guild?.id;
     await sequelize.query(
       `delete from twitter.twitter_handle_name where twitter_handle_id = :twitter_handle_id and guild_id = :guild_id`,
