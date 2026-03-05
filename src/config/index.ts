@@ -20,4 +20,9 @@ export default {
   },
   TOKEN: process.env.BOT_TOKEN || error(),
   DISCORD_SELFBOT_TOKEN: process.env.DISCORD_SELFBOT_TOKEN || error(),
+  telegram: {
+    telethonStringSession: process.env.TELETHON_STRING_SESSION || error(),
+    telethonApiId: parseInt(process.env.TELETHON_API_ID || '', 10) || error(),
+    telethonApiHash: process.env.TELETHON_API_HASH || error(),
+  },
 };
